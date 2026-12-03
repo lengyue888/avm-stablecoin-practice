@@ -1,0 +1,39 @@
+# ---- Java ----
+target/
+build/
+out/
+*.class
+*.jar
+*.war
+.gradle/
+gradle-app.setting
+!gradle-wrapper.jar
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# ---- Solidity / Foundry ----
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+# 注意：contracts/lib/ 故意不忽略。
+# forge-std 要一起提交（删掉 lib/forge-std/.git 后普通提交），
+# 这样评委 clone 下来直接 forge build 就能编译，不用装 submodule。
+*.abi
+
+# ---- Env / secrets ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+
+# ---- Logs ----
+*.log
+logs/
