@@ -32,6 +32,8 @@ app:
     rpc-url: ${APP_RPC_URL:http://127.0.0.1:8545}
     chain-id: ${APP_CHAIN_ID:31337}
     confirmations: ${APP_CONFIRMATIONS:1}
+    # 后端签名账户。本地默认用 anvil 第 0 个账户，仅测试用。
+    private-key: ${APP_PRIVATE_KEY:0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80}
 
   # 合约地址：本地部署后从 .local/addresses.env 抄过来，或设环境变量
   contracts:
