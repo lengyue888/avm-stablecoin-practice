@@ -57,11 +57,11 @@ public class InvoiceController {
         String txHash = chain.openInvoice(chainInvoiceId, req.merchantAddress(), req.amountDue());
 
         Timestamp now = Timestamp.from(Instant.now());
-        jdbc.update("INSERT INTO invoice (id, invoice_no, merchant_id, amount_due, currency, status,"
-                        + " chain_invoice_id, open_tx_hash, memo, created_at, updated_at)"
-                        + " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                id, invoiceNo, merchantId, req.amountDue(), "tUSD8", "OPEN",
-                chainInvoiceId, txHash, req.memo(), now, now);
+        jdbc.update("INSERT INTO invoice (id, invoice_no, merchant_id, merchant_address, amount_due,"
+                        + " currency, status, chain_invoice_id, open_tx_hash, memo, created_at, updated_at)"
+                        + " VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                id, invoiceNo, merchantId, req.merchantAddress().toLowerCase(), req.amountDue(),
+                "tUSD8", "OPEN", chainInvoiceId, txHash, req.memo(), now, now);
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("invoiceId", id.toString());

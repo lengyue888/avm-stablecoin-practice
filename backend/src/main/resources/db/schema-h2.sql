@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS invoice (
     id               UUID PRIMARY KEY,
     invoice_no       VARCHAR(32)   NOT NULL UNIQUE,
     merchant_id      UUID          NOT NULL,
+    merchant_address VARCHAR(42),
     payer_address    VARCHAR(42),
     amount_due       NUMERIC(38,0) NOT NULL,
     currency         VARCHAR(8)    NOT NULL DEFAULT 'tUSD8',

@@ -69,6 +69,12 @@ cast send "$TOKEN" "mint(address,uint256)" "$PAYER" 10000000000 \
   --rpc-url "$RPC" --private-key "$PK" >/dev/null
 echo "    商户 1,000,000 tUSD8 / 付款方 10,000 tUSD8"
 
+echo "==> 付款方授权 InvoiceRouter 扣款"
+PK2="${PK2:-0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a}"  # anvil #2 = PAYER
+cast send "$TOKEN" "approve(address,uint256)" "$ROUTER" 1000000000000000 \
+  --rpc-url "$RPC" --private-key "$PK2" >/dev/null
+echo "    已授权"
+
 echo "==> 注册商户名称（CoP 核验用）"
 cast send "$REGISTRY" "register(address,string)" \
   "$MERCHANT" "深圳前海供应链有限公司" \

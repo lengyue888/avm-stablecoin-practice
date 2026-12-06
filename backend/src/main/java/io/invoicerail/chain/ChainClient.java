@@ -2,7 +2,6 @@ package io.invoicerail.chain;
 
 import java.math.BigInteger;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -24,11 +23,17 @@ import org.web3j.protocol.Web3j;
 import org.web3j.protocol.core.DefaultBlockParameterName;
 import org.web3j.protocol.core.methods.request.Transaction;
 import org.web3j.protocol.core.methods.response.EthCall;
+import org.web3j.protocol.core.methods.response.EthGetTransactionReceipt;
 import org.web3j.protocol.core.methods.response.EthSendTransaction;
+import org.web3j.protocol.core.methods.response.TransactionReceipt;
 import org.web3j.utils.Numeric;
 
 /**
- * 链交互层：手工 ABI 编码，不依赖生成的 wrapper，少一层构建复杂度。
+ * 链交互层：手工 ABI 编码，不依赖生成的 wrapper。
+ *
+ * 两个签名身份：
+ *   admin —— 开票、注册收款方（合约要求 merchant 或 admin）
+ *   payer —— 付款（需要有 tUSD8 余额和对 router 的授权）
  */
 @Component
 public class ChainClient {
@@ -36,25 +41,32 @@ public class ChainClient {
     private static final BigInteger GAS_LIMIT = BigInteger.valueOf(3_000_000L);
 
     private final Web3j web3j;
-    private final Credentials credentials;
+    private final Credentials admin;
+    private final Credentials payer;
     private final long chainId;
     private final String router;
     private final String registry;
 
     public ChainClient(Web3j web3j,
-                       @Value("${app.chain.private-key}") String privateKey,
+                       @Value("${app.chain.admin-private-key}") String adminKey,
+                       @Value("${app.chain.payer-private-key}") String payerKey,
                        @Value("${app.chain.chain-id}") long chainId,
                        @Value("${app.contracts.invoice-router}") String router,
                        @Value("${app.contracts.payee-registry}") String registry) {
         this.web3j = web3j;
-        this.credentials = Credentials.create(privateKey);
+        this.admin = Credentials.create(adminKey);
+        this.payer = Credentials.create(payerKey);
         this.chainId = chainId;
         this.router = router;
         this.registry = registry;
     }
 
-    public String signerAddress() {
-        return credentials.getAddress();
+    public String adminAddress() {
+        return admin.getAddress();
+    }
+
+    public String payerAddress() {
+        return payer.getAddress();
     }
 
     public boolean contractsConfigured() {
@@ -76,32 +88,32 @@ public class ChainClient {
         requireContracts();
         Function fn = new Function(
                 "openInvoice",
-                Arrays.asList(
+                List.of(
                         new Bytes32(Numeric.hexStringToByteArray(chainInvoiceIdHex)),
                         new Address(merchant),
                         new Uint256(BigInteger.valueOf(amountDue))),
-                Collections.emptyList());
-        return sendTransaction(router, FunctionEncoder.encode(fn));
+                List.of());
+        return sendTransaction(admin, router, FunctionEncoder.encode(fn));
     }
 
     public String payInvoice(String chainInvoiceIdHex, long amount) throws Exception {
         requireContracts();
         Function fn = new Function(
                 "pay",
-                Arrays.asList(
+                List.of(
                         new Bytes32(Numeric.hexStringToByteArray(chainInvoiceIdHex)),
                         new Uint256(BigInteger.valueOf(amount))),
-                Collections.emptyList());
-        return sendTransaction(router, FunctionEncoder.encode(fn));
+                List.of());
+        return sendTransaction(payer, router, FunctionEncoder.encode(fn));
     }
 
     public String registerPayee(String payout, String name) throws Exception {
         requireContracts();
         Function fn = new Function(
                 "register",
-                Arrays.asList(new Address(payout), new Utf8String(name)),
-                Collections.emptyList());
-        return sendTransaction(registry, FunctionEncoder.encode(fn));
+                List.of(new Address(payout), new Utf8String(name)),
+                List.of());
+        return sendTransaction(admin, registry, FunctionEncoder.encode(fn));
     }
 
     // ------------------------------------------------------------------
@@ -112,42 +124,67 @@ public class ChainClient {
         requireContracts();
         Function fn = new Function(
                 "resolve",
-                Collections.singletonList(new Address(payout)),
-                Arrays.asList(new TypeReference<Utf8String>() { }, new TypeReference<Bool>() { }));
+                List.of(new Address(payout)),
+                List.of(new TypeReference<Utf8String>() { }, new TypeReference<Bool>() { }));
 
-        String data = FunctionEncoder.encode(fn);
-        EthCall call = web3j.ethCall(
-                Transaction.createEthCallTransaction(credentials.getAddress(), registry, data),
-                DefaultBlockParameterName.LATEST).send();
-
-        if (call.hasError()) {
-            throw new IllegalStateException("eth_call 失败: " + call.getError().getMessage());
-        }
-
-        List<Type> out = FunctionReturnDecoder.decode(call.getValue(), fn.getOutputParameters());
+        List<Type> out = call(registry, fn);
         String name = out.isEmpty() ? "" : String.valueOf(out.get(0).getValue());
         boolean active = out.size() > 1 && Boolean.TRUE.equals(out.get(1).getValue());
         return new PayeeInfo(name, active);
+    }
+
+    public long feeBps() throws Exception {
+        requireContracts();
+        Function fn = new Function(
+                "feeBps",
+                List.of(),
+                List.of(new TypeReference<Uint256>() { }));
+        List<Type> out = call(router, fn);
+        return ((BigInteger) out.get(0).getValue()).longValue();
     }
 
     public long blockNumber() throws Exception {
         return web3j.ethBlockNumber().send().getBlockNumber().longValue();
     }
 
+    public TransactionReceipt waitForReceipt(String txHash, long timeoutMillis) throws Exception {
+        long deadline = System.currentTimeMillis() + timeoutMillis;
+        while (System.currentTimeMillis() < deadline) {
+            EthGetTransactionReceipt response = web3j.ethGetTransactionReceipt(txHash).send();
+            if (response.getTransactionReceipt().isPresent()) {
+                return response.getTransactionReceipt().get();
+            }
+            Thread.sleep(300L);
+        }
+        throw new IllegalStateException("交易确认超时: " + txHash);
+    }
+
     // ------------------------------------------------------------------
     // 内部
     // ------------------------------------------------------------------
 
-    private String sendTransaction(String to, String data) throws Exception {
+    private List<Type> call(String to, Function fn) throws Exception {
+        String data = FunctionEncoder.encode(fn);
+        EthCall call = web3j.ethCall(
+                Transaction.createEthCallTransaction(admin.getAddress(), to, data),
+                DefaultBlockParameterName.LATEST).send();
+
+        if (call.hasError()) {
+            throw new IllegalStateException("eth_call 失败: " + call.getError().getMessage());
+        }
+        return FunctionReturnDecoder.decode(call.getValue(), fn.getOutputParameters());
+    }
+
+    private String sendTransaction(Credentials signer, String to, String data) throws Exception {
         BigInteger nonce = web3j
-                .ethGetTransactionCount(credentials.getAddress(), DefaultBlockParameterName.PENDING)
+                .ethGetTransactionCount(signer.getAddress(), DefaultBlockParameterName.PENDING)
                 .send().getTransactionCount();
         BigInteger gasPrice = web3j.ethGasPrice().send().getGasPrice();
 
         RawTransaction raw = RawTransaction.createTransaction(
                 nonce, gasPrice, GAS_LIMIT, to, BigInteger.ZERO, data);
 
-        byte[] signed = TransactionEncoder.signMessage(raw, chainId, credentials);
+        byte[] signed = TransactionEncoder.signMessage(raw, chainId, signer);
         EthSendTransaction response = web3j.ethSendRawTransaction(Numeric.toHexString(signed)).send();
 
         if (response.hasError()) {

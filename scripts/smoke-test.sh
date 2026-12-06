@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
-# 冒烟测试：把「注册收款方 → CoP 核验 → 开票」整条链路跑一遍
+# 冒烟测试：把整条链路跑一遍
+#   注册收款方 → CoP 核验 → 开票 → 支付 → 试算平衡
 #
 #   先启动后端（bash backend/run-local.sh），再执行：
 #   bash scripts/smoke-test.sh
@@ -47,12 +48,35 @@ echo
 echo
 
 echo "== 4. 开票（125.000000 tUSD8）=="
-curl -s -X POST "$BASE/api/v1/invoices" \
+INVOICE_JSON=$(curl -s -X POST "$BASE/api/v1/invoices" \
   -H 'Content-Type: application/json' \
-  -d "{\"merchantAddress\":\"$M\",\"amountDue\":125000000,\"memo\":\"服务器采购\"}"
+  -d "{\"merchantAddress\":\"$M\",\"amountDue\":125000000,\"memo\":\"服务器采购\"}")
+echo "$INVOICE_JSON"
+echo
+
+INVOICE_ID=$(echo "$INVOICE_JSON" | sed -n 's/.*"invoiceId":"\([^"]*\)".*/\1/p')
+
+if [ -z "$INVOICE_ID" ]; then
+  echo "!! 没拿到 invoiceId，后面的支付跳过"
+  exit 1
+fi
+echo
+
+echo "== 5. 支付发票 $INVOICE_ID =="
+curl -s -X POST "$BASE/api/v1/invoices/$INVOICE_ID/pay"
 echo
 echo
 
-echo "== 5. 发票列表 =="
-curl -s "$BASE/api/v1/invoices"
+echo "== 6. 试算平衡 =="
+curl -s "$BASE/api/v1/ledger/trial-balance"
+echo
+echo
+
+echo "== 7. 账本分录 =="
+curl -s "$BASE/api/v1/ledger/entries"
+echo
+echo
+
+echo "== 8. 发票最终状态 =="
+curl -s "$BASE/api/v1/invoices/$INVOICE_ID"
 echo
