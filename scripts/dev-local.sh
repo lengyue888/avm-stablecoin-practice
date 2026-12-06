@@ -6,14 +6,17 @@
 #   终端 B:  bash scripts/dev-local.sh
 #
 # 会自动完成：部署 MockTUSD8 / PayeeRegistry / InvoiceRouter，
-# 给商户和付款方发币，注册商户名称，最后把地址写进 .local/addresses.env
+# 给商户和付款方发币、授权，注册商户名称，
+# 最后把地址写进 .local/addresses.env
 #
 set -euo pipefail
 
 RPC="${RPC:-http://127.0.0.1:8545}"
+CHAIN_ID=31337
 
 # anvil 默认账户（公开测试私钥，只在本地链有效）
 PK="${PK:-0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80}"
+PK2="${PK2:-0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a}"
 TREASURY="${TREASURY:-0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266}"   # anvil #0
 MERCHANT="${MERCHANT:-0x70997970C51812dc3A010C7d01b50e0d17dc79C8}"   # anvil #1
 PAYER="${PAYER:-0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC}"         # anvil #2
@@ -70,7 +73,6 @@ cast send "$TOKEN" "mint(address,uint256)" "$PAYER" 10000000000 \
 echo "    商户 1,000,000 tUSD8 / 付款方 10,000 tUSD8"
 
 echo "==> 付款方授权 InvoiceRouter 扣款"
-PK2="${PK2:-0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a}"  # anvil #2 = PAYER
 cast send "$TOKEN" "approve(address,uint256)" "$ROUTER" 1000000000000000 \
   --rpc-url "$RPC" --private-key "$PK2" >/dev/null
 echo "    已授权"
@@ -83,6 +85,7 @@ cast send "$REGISTRY" "register(address,string)" \
 mkdir -p ../.local
 cat > ../.local/addresses.env <<EOF
 RPC=$RPC
+CHAIN_ID=$CHAIN_ID
 TOKEN=$TOKEN
 REGISTRY=$REGISTRY
 ROUTER=$ROUTER

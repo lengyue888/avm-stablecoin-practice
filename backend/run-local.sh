@@ -4,6 +4,9 @@
 #
 #   bash backend/run-local.sh
 #
+# 部署到 Aevum 测试网后同样用这个脚本启动，
+# 它会读取 .local/addresses.env 里的 RPC 和合约地址。
+#
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -18,7 +21,8 @@ done
 
 if [ -z "$ENV_FILE" ]; then
   echo "ERROR: 找不到 addresses.env"
-  echo "       先在仓库根目录运行: bash scripts/dev-local.sh"
+  echo "       本地：bash scripts/dev-local.sh"
+  echo "       测试网：bash scripts/deploy-aevum.sh"
   exit 1
 fi
 
@@ -27,12 +31,14 @@ set -a
 set +a
 
 export APP_RPC_URL="${RPC:-http://127.0.0.1:8545}"
+export APP_CHAIN_ID="${CHAIN_ID:-31337}"
 export APP_TOKEN="${TOKEN:-}"
 export APP_PAYEE_REGISTRY="${REGISTRY:-}"
 export APP_INVOICE_ROUTER="${ROUTER:-}"
 
 echo "----------------------------------------"
 echo " RPC      = $APP_RPC_URL"
+echo " CHAIN_ID = $APP_CHAIN_ID"
 echo " ROUTER   = $APP_INVOICE_ROUTER"
 echo " REGISTRY = $APP_PAYEE_REGISTRY"
 echo " TOKEN    = $APP_TOKEN"
