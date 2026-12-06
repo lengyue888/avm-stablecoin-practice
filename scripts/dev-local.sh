@@ -18,7 +18,22 @@ TREASURY="${TREASURY:-0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266}"   # anvil #0
 MERCHANT="${MERCHANT:-0x70997970C51812dc3A010C7d01b50e0d17dc79C8}"   # anvil #1
 PAYER="${PAYER:-0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC}"         # anvil #2
 
-cd "$(dirname "$0")/.."
+# 合约在 contracts/ 子目录里，必须切到那里再执行 forge
+cd "$(dirname "$0")/../contracts"
+
+if [ ! -f foundry.toml ]; then
+  echo "ERROR: 当前目录没有 foundry.toml，脚本位置可能不对"
+  echo "       pwd = $(pwd)"
+  exit 1
+fi
+
+for f in src/mocks/MockTUSD8.sol src/PayeeRegistry.sol src/InvoiceRouter.sol; do
+  if [ ! -f "$f" ]; then
+    echo "ERROR: 缺少文件 $f"
+    echo "       先确认 git pull 拉到最新代码"
+    exit 1
+  fi
+done
 
 extract() {
   sed -n 's/.*"deployedTo"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1
