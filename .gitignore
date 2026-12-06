@@ -37,3 +37,6 @@ Thumbs.db
 # ---- Logs ----
 *.log
 logs/
+
+# ---- 本地部署产物 ----
+.local/
