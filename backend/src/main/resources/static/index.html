@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InvoiceRail · CoP-gated stablecoin payments</title>
+<style>
+  :root {
+    --bg: #0e1116; --panel: #161b22; --line: #26303b;
+    --text: #e6edf3; --dim: #8b949e; --accent: #2f81f7;
+    --ok: #3fb950; --warn: #d29922; --bad: #f85149;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.6 -apple-system, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+  }
+  header {
+    padding: 20px 28px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: baseline; gap: 14px;
+  }
+  header h1 { font-size: 18px; margin: 0; }
+  header span { color: var(--dim); font-size: 12px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 28px 80px; }
+  section {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 10px; padding: 18px 20px; margin-bottom: 18px;
+  }
+  section h2 { font-size: 14px; margin: 0 0 14px; color: var(--dim); font-weight: 600; letter-spacing: .04em; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+  label { display: block; font-size: 12px; color: var(--dim); margin-bottom: 4px; }
+  input {
+    background: #0d1117; border: 1px solid var(--line); color: var(--text);
+    border-radius: 6px; padding: 8px 10px; font-size: 13px; min-width: 180px;
+  }
+  input:focus { outline: none; border-color: var(--accent); }
+  button {
+    background: var(--accent); color: #fff; border: 0; border-radius: 6px;
+    padding: 9px 16px; font-size: 13px; cursor: pointer;
+  }
+  button:hover { filter: brightness(1.1); }
+  button.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); }
+  button.small { padding: 5px 10px; font-size: 12px; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  th { color: var(--dim); font-weight: 500; font-size: 12px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  .muted { color: var(--dim); }
+  .badge { padding: 2px 8px; border-radius: 20px; font-size: 11px; }
+  .badge.OPEN { background: #1f6feb33; color: #79c0ff; }
+  .badge.PAID { background: #3fb95033; color: var(--ok); }
+  .badge.EXACT { background: #3fb95033; color: var(--ok); }
+  .badge.PARTIAL { background: #d2992233; color: var(--warn); }
+  .badge.NONE { background: #f8514933; color: var(--bad); }
+  pre {
+    background: #0d1117; border: 1px solid var(--line); border-radius: 8px;
+    padding: 12px; overflow: auto; font-size: 12px; margin: 12px 0 0;
+    max-height: 320px;
+  }
+  .kpi { display: flex; gap: 26px; margin-top: 4px; }
+  .kpi div { font-size: 22px; font-weight: 600; }
+  .kpi small { display: block; font-size: 11px; color: var(--dim); font-weight: 400; }
+  #toast {
+    position: fixed; right: 24px; bottom: 24px; padding: 10px 16px;
+    border-radius: 8px; background: #1f6feb; color: #fff; font-size: 13px;
+    opacity: 0; transition: opacity .25s; pointer-events: none;
+  }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>InvoiceRail</h1>
+  <span>CoP-gated B2B stablecoin payments with automated reconciliation</span>
+</header>
+
+<main>
+
+  <section>
+    <h2>开票</h2>
+    <div class="row">
+      <div>
+        <label>商户收款地址</label>
+        <input id="merchant" value="0x70997970C51812dc3A010C7d01b50e0d17dc79C8" size="46">
+      </div>
+      <div>
+        <label>金额（tUSD8）</label>
+        <input id="amount" value="125" size="10">
+      </div>
+      <div>
+        <label>备注</label>
+        <input id="memo" value="服务器采购" size="20">
+      </div>
+      <button onclick="createInvoice()">开票并上链</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>发票（点击「核验」看 CoP，点击「支付」上链）</h2>
+    <table>
+      <thead>
+        <tr><th>发票号</th><th>金额</th><th>状态</th><th>链上交易</th><th style="width:220px">操作</th></tr>
+      </thead>
+      <tbody id="invoices"><tr><td colspan="5" class="muted">加载中…</td></tr></tbody>
+    </table>
+    <div id="copResult"></div>
+  </section>
+
+  <section>
+    <h2>对账</h2>
+    <div class="row">
+      <button onclick="runRecon()">跑对账</button>
+      <button class="ghost" onclick="dropLedger()">制造一条差异（演示用）</button>
+    </div>
+    <div id="reconKpi"></div>
+    <pre id="reconOut" style="display:none"></pre>
+  </section>
+
+</main>
+
+<div id="toast"></div>
+
+<script>
+const API = '/api/v1';
+const MERCHANT_NAME = '深圳前海供应链有限公司';
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+async function api(path, options) {
+  const res = await fetch(API + path, options);
+  const text = await res.text();
+  let data;
+  try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  if (!res.ok) {
+    const msg = (data && (data.message || data.error)) || res.status;
+    throw new Error(msg);
+  }
+  return data;
+}
+
+function fmtAmount(v) {
+  const n = Number(v) / 1e6;
+  return n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+}
+
+async function loadInvoices() {
+  const tbody = document.getElementById('invoices');
+  try {
+    const list = await api('/invoices');
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="5" class="muted">还没有发票，先在上面开一张</td></tr>';
+      return;
+    }
+    tbody.innerHTML = list.map(inv => `
+      <tr>
+        <td><code>${inv.INVOICE_NO}</code></td>
+        <td>${fmtAmount(inv.AMOUNT_DUE)}</td>
+        <td><span class="badge ${inv.STATUS}">${inv.STATUS}</span></td>
+        <td><code>${(inv.OPEN_TX_HASH || '').slice(0, 12)}…</code></td>
+        <td>
+          <button class="small ghost" onclick="verify('${inv.MERCHANT_ADDRESS}')">核验</button>
+          <button class="small" onclick="pay('${inv.ID}')" ${inv.STATUS !== 'OPEN' ? 'disabled' : ''}>支付</button>
+        </td>
+      </tr>`).join('');
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="5" class="muted">加载失败：${e.message}</td></tr>`;
+  }
+}
+
+async function createInvoice() {
+  const merchantAddress = document.getElementById('merchant').value.trim();
+  const amount = Number(document.getElementById('amount').value);
+  const memo = document.getElementById('memo').value.trim();
+  if (!merchantAddress.startsWith('0x')) return toast('地址格式不对');
+  if (!(amount > 0)) return toast('金额必须大于 0');
+
+  try {
+    toast('正在上链开票…');
+    const res = await api('/invoices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ merchantAddress, amountDue: Math.round(amount * 1e6), memo })
+    });
+    toast('开票成功，tx ' + res.openTxHash.slice(0, 10) + '…');
+    loadInvoices();
+  } catch (e) {
+    toast('开票失败：' + e.message);
+  }
+}
+
+async function verify(address) {
+  const expectedName = prompt('请输入你看到的收款方名称', '深证前海供应链有限公司');
+  if (!expectedName) return;
+  const box = document.getElementById('copResult');
+  try {
+    const r = await api('/payees/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ address, expectedName })
+    });
+    box.innerHTML = `
+      <table>
+        <tr><th>链上注册名称</th><td>${r.registeredName || '(未登记)'}</td></tr>
+        <tr><th>你输入的名称</th><td>${expectedName}</td></tr>
+        <tr><th>匹配结果</th><td><span class="badge ${r.match}">${r.match}</span>
+            置信度 ${r.confidence}</td></tr>
+        <tr><th>建议</th><td>${r.advice}</td></tr>
+      </table>`;
+  } catch (e) {
+    box.innerHTML = `<p class="muted">核验失败：${e.message}</p>`;
+  }
+}
+
+async function pay(id) {
+  try {
+    toast('正在上链支付…');
+    const r = await api(`/invoices/${id}/pay`, { method: 'POST' });
+    toast('支付成功：手续费 ' + fmtAmount(r.fee) + '，商户到账 ' + fmtAmount(r.merchantAmount));
+    loadInvoices();
+  } catch (e) {
+    toast('支付失败：' + e.message);
+  }
+}
+
+async function runRecon() {
+  const out = document.getElementById('reconOut');
+  try {
+    const r = await api('/recon/run', { method: 'POST' });
+    document.getElementById('reconKpi').innerHTML = `
+      <div class="kpi">
+        <div>${r.paymentCount}<small>链上支付</small></div>
+        <div>${r.matched}<small>已匹配</small></div>
+        <div style="color:${r.diff ? 'var(--bad)' : 'var(--ok)'}">${r.diff}<small>差异</small></div>
+      </div>`;
+    out.style.display = 'block';
+    out.textContent = JSON.stringify(r.items, null, 2);
+  } catch (e) {
+    toast('对账失败：' + e.message);
+  }
+}
+
+async function dropLedger() {
+  try {
+    const r = await api('/demo/drop-last-ledger', { method: 'POST' });
+    toast('已删除一笔账本记录，链上支付仍在');
+    document.getElementById('reconOut').textContent = JSON.stringify(r, null, 2);
+    document.getElementById('reconOut').style.display = 'block';
+  } catch (e) {
+    toast('操作失败：' + e.message);
+  }
+}
+
+loadInvoices();
+</script>
+</body>
+</html>
