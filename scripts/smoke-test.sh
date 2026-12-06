@@ -9,11 +9,14 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-if [ -f ".local/addresses.env" ]; then
-  set -a
-  . ".local/addresses.env"
-  set +a
-fi
+for candidate in ".local/addresses.env" "contracts/.local/addresses.env"; do
+  if [ -f "$candidate" ]; then
+    set -a
+    . "$candidate"
+    set +a
+    break
+  fi
+done
 
 BASE="${BASE:-http://localhost:8080}"
 M="${MERCHANT:-0x70997970C51812dc3A010C7d01b50e0d17dc79C8}"

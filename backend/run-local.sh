@@ -8,10 +8,16 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
-ENV_FILE="../.local/addresses.env"
+ENV_FILE=""
+for candidate in "../.local/addresses.env" "../contracts/.local/addresses.env" ".local/addresses.env"; do
+  if [ -f "$candidate" ]; then
+    ENV_FILE="$candidate"
+    break
+  fi
+done
 
-if [ ! -f "$ENV_FILE" ]; then
-  echo "ERROR: 找不到 $ENV_FILE"
+if [ -z "$ENV_FILE" ]; then
+  echo "ERROR: 找不到 addresses.env"
   echo "       先在仓库根目录运行: bash scripts/dev-local.sh"
   exit 1
 fi

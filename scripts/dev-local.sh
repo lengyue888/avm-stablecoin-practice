@@ -74,8 +74,8 @@ cast send "$REGISTRY" "register(address,string)" \
   "$MERCHANT" "深圳前海供应链有限公司" \
   --rpc-url "$RPC" --private-key "$PK" >/dev/null
 
-mkdir -p .local
-cat > .local/addresses.env <<EOF
+mkdir -p ../.local
+cat > ../.local/addresses.env <<EOF
 RPC=$RPC
 TOKEN=$TOKEN
 REGISTRY=$REGISTRY
@@ -87,6 +87,6 @@ EOF
 
 echo ""
 echo "================ 部署完成 ================"
-cat .local/addresses.env
+cat ../.local/addresses.env
 echo "=========================================="
 echo "地址已写入 .local/addresses.env，后端可以读取。"
