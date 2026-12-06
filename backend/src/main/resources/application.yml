@@ -6,8 +6,9 @@ spring:
     name: invoicerail
 
   # 嵌入式 H2，数据落在 backend/.data/ 下，重启不丢
+  # 注意：H2 2.x 不允许 AUTO_SERVER 与 DB_CLOSE_ON_EXIT 同时出现，这里都不用
   datasource:
-    url: jdbc:h2:file:./.data/invoicerail;DB_CLOSE_ON_EXIT=FALSE;AUTO_SERVER=TRUE
+    url: jdbc:h2:file:./.data/invoicerail
     driver-class-name: org.h2.Driver
     username: sa
     password: ""
