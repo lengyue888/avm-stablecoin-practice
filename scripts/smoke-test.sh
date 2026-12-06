@@ -80,3 +80,17 @@ echo
 echo "== 8. å‘ç¥¨æœ€ç»ˆçŠ¶æ€ =="
 curl -s "$BASE/api/v1/invoices/$INVOICE_ID"
 echo
+
+echo "== 9. ¶ÔÕË£¨´ËÊ±Ó¦È«²¿Æ¥Åä£¬diff = 0£©=="
+curl -s -X POST "$BASE/api/v1/recon/run"
+echo
+echo
+
+echo "== 10. ÖÆÔì²îÒì£ºÉ¾µô×î½üÒ»±ÊÕË±¾¼ÇÂ¼£¨Á´ÉÏÖ§¸¶ÈÔÔÚ£©=="
+curl -s -X POST "$BASE/api/v1/demo/drop-last-ledger"
+echo
+echo
+
+echo "== 11. ÔÙ¶ÔÕË£¨Ó¦×¥³ö MISSING_IN_LEDGER£©=="
+curl -s -X POST "$BASE/api/v1/recon/run"
+echo
