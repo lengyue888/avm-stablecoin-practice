@@ -44,6 +44,7 @@ public class ChainClient {
     private final Credentials admin;
     private final Credentials payer;
     private final long chainId;
+    private final long gasPriceWei;
     private final String router;
     private final String registry;
 
@@ -51,12 +52,14 @@ public class ChainClient {
                        @Value("${app.chain.admin-private-key}") String adminKey,
                        @Value("${app.chain.payer-private-key}") String payerKey,
                        @Value("${app.chain.chain-id}") long chainId,
+                       @Value("${app.chain.gas-price-wei:0}") long gasPriceWei,
                        @Value("${app.contracts.invoice-router}") String router,
                        @Value("${app.contracts.payee-registry}") String registry) {
         this.web3j = web3j;
         this.admin = Credentials.create(adminKey);
         this.payer = Credentials.create(payerKey);
         this.chainId = chainId;
+        this.gasPriceWei = gasPriceWei;
         this.router = router;
         this.registry = registry;
     }
@@ -179,7 +182,10 @@ public class ChainClient {
         BigInteger nonce = web3j
                 .ethGetTransactionCount(signer.getAddress(), DefaultBlockParameterName.PENDING)
                 .send().getTransactionCount();
-        BigInteger gasPrice = web3j.ethGasPrice().send().getGasPrice();
+        BigInteger gasPrice = gasPriceWei > 0
+                ? BigInteger.valueOf(gasPriceWei)
+                : web3j.ethGasPrice().send().getGasPrice();
+        BigInteger gasLimit = GAS_LIMIT;
 
         RawTransaction raw = RawTransaction.createTransaction(
                 nonce, gasPrice, GAS_LIMIT, to, BigInteger.ZERO, data);
