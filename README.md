@@ -7,6 +7,28 @@ Built for the [Aevum Builder Challenge #1](https://dorahacks.io/hackathon/qday/d
 
 ---
 
+## Live deployment
+
+Deployed and verified on **QDay Aevum Testnet** (chainId 44005).
+
+| Contract | Address |
+|---|---|
+| `PayeeRegistry` | `PASTE_PAYEE_REGISTRY` |
+| `InvoiceRouter` | `PASTE_INVOICE_ROUTER` |
+| `tUSD8` (official test stablecoin, ERC-20, 6 decimals) | `0x456569838f1d43009A91ebA4263147Afd7233483` |
+
+Sample on-chain transactions:
+
+| Action | Transaction |
+|---|---|
+| `registerPayee` | `PASTE_REGISTER_TX` |
+| `openInvoice` | `PASTE_OPEN_TX` |
+| `pay` (1 tUSD8, fee split) | `PASTE_PAY_TX` |
+
+Verify any of them at <https://explorer-test.qday.info>.
+
+---
+
 ## 1. The problem
 
 Stablecoin payments are cheap and fast, but B2B adoption stalls on three things that

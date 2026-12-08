@@ -7,6 +7,28 @@
 
 ---
 
+## 链上部署
+
+已部署并验证于 **QDay Aevum 测试网**（chainId 44005）。
+
+| 合约 | 地址 |
+|---|---|
+| `PayeeRegistry` | `PASTE_PAYEE_REGISTRY` |
+| `InvoiceRouter` | `PASTE_INVOICE_ROUTER` |
+| `tUSD8`（官方测试稳定币，ERC-20，6 位小数） | `0x456569838f1d43009A91ebA4263147Afd7233483` |
+
+真实交易示例：
+
+| 动作 | 交易哈希 |
+|---|---|
+| `registerPayee` | `PASTE_REGISTER_TX` |
+| `openInvoice` | `PASTE_OPEN_TX` |
+| `pay`（支付 1 tUSD8，实时分账） | `PASTE_PAY_TX` |
+
+在 <https://explorer-test.qday.info> 可查询任意一笔。
+
+---
+
 ## 1. 要解决的问题
 
 稳定币转账又快又便宜，但 B2B 场景真正卡住的不是速度，是另外三件事：
