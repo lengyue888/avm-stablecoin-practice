@@ -31,7 +31,7 @@ public class DemoController {
                 "SELECT id FROM ledger_txn WHERE txn_type = 'PAYMENT'"
                         + " ORDER BY created_at DESC LIMIT 1");
         if (rows.isEmpty()) {
-            throw new IllegalStateException("还没有可删除的账本记录，先跑一笔支付");
+            throw new IllegalStateException("No ledger entry to delete. Run a payment first.");
         }
 
         UUID txnId = (UUID) rows.get(0).get("ID");
@@ -41,7 +41,8 @@ public class DemoController {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("deletedTxnId", txnId.toString());
         body.put("deletedEntries", entries);
-        body.put("note", "账本记录已删除，链上支付仍然存在。现在跑对账应该报 MISSING_IN_LEDGER");
+        body.put("note", "Ledger entry deleted. The on-chain payment still exists."
+                + " Run reconciliation to see MISSING_IN_LEDGER");
         return body;
     }
 }

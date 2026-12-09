@@ -55,7 +55,7 @@ public class ReconService {
             if (txn == null) {
                 items.add(item("MISSING_IN_LEDGER", paymentId,
                         str(payment.get("INVOICE_ID")), str(payment.get("TX_HASH")),
-                        amount, null, "链上已确认，但账本没有对应分录"));
+                        amount, null, "Payment confirmed on-chain, but no ledger entry was recorded"));
                 continue;
             }
 
@@ -68,7 +68,7 @@ public class ReconService {
             if (actual != amount) {
                 items.add(item("AMOUNT_MISMATCH", paymentId,
                         str(payment.get("INVOICE_ID")), str(payment.get("TX_HASH")),
-                        amount, actual, "链上金额与账本借方合计不一致"));
+                        amount, actual, "On-chain amount does not match the ledger debit total"));
             }
         }
 
@@ -76,7 +76,7 @@ public class ReconService {
             String refId = String.valueOf(txn.get("REF_ID"));
             if (!seenPayments.contains(refId)) {
                 items.add(item("MISSING_ON_CHAIN", null, null, null,
-                        null, null, "账本有分录，但链上查不到对应支付（refId=" + refId + "）"));
+                        null, null, "Ledger entry exists, but no matching on-chain payment (refId=" + refId + ")"));
             }
         }
 

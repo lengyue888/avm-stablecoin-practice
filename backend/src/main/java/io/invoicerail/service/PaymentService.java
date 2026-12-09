@@ -34,13 +34,13 @@ public class PaymentService {
         List<Map<String, Object>> rows = jdbc.queryForList(
                 "SELECT * FROM invoice WHERE id = ?", invoiceId);
         if (rows.isEmpty()) {
-            throw new IllegalArgumentException("发票不存在: " + invoiceId);
+            throw new IllegalArgumentException("Invoice not found: " + invoiceId);
         }
         Map<String, Object> invoice = rows.get(0);
 
         String status = String.valueOf(invoice.get("STATUS"));
         if (!"OPEN".equals(status)) {
-            throw new IllegalStateException("发票状态不是 OPEN，当前为: " + status);
+            throw new IllegalStateException("Invoice is not OPEN. Current status: " + status);
         }
 
         long amount = ((BigDecimal) invoice.get("AMOUNT_DUE")).longValue();
@@ -54,7 +54,7 @@ public class PaymentService {
         String txHash = chain.payInvoice(chainInvoiceId, amount);
         TransactionReceipt receipt = chain.waitForReceipt(txHash, 30_000L);
         if (!receipt.isStatusOK()) {
-            throw new IllegalStateException("链上支付失败（reverted）: " + txHash);
+            throw new IllegalStateException("On-chain payment reverted: " + txHash);
         }
 
         UUID paymentId = UUID.randomUUID();

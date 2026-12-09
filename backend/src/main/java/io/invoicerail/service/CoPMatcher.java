@@ -55,9 +55,9 @@ public final class CoPMatcher {
 
     public static String advice(String level) {
         return switch (level) {
-            case "EXACT" -> "名称一致，可以付款";
-            case "PARTIAL" -> "名称存在差异，建议人工确认后再付款";
-            default -> "未匹配到该收款方，风险较高，请谨慎付款";
+            case "EXACT" -> "Name matches. Safe to pay.";
+            case "PARTIAL" -> "Names differ. Manual review recommended.";
+            default -> "No matching payee. High risk, proceed with caution.";
         };
     }
 

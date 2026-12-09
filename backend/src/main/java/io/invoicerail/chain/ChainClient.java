@@ -79,7 +79,8 @@ public class ChainClient {
     private void requireContracts() {
         if (!contractsConfigured()) {
             throw new IllegalStateException(
-                    "合约地址未配置。请先运行 scripts/dev-local.sh，再用 backend/run-local.sh 启动");
+                    "Contract addresses are not configured."
+                            + " Run scripts/dev-local.sh or scripts/deploy-aevum.sh first.");
         }
     }
 
@@ -159,7 +160,7 @@ public class ChainClient {
             }
             Thread.sleep(300L);
         }
-        throw new IllegalStateException("交易确认超时: " + txHash);
+        throw new IllegalStateException("Timed out waiting for receipt: " + txHash);
     }
 
     // ------------------------------------------------------------------
@@ -173,7 +174,7 @@ public class ChainClient {
                 DefaultBlockParameterName.LATEST).send();
 
         if (call.hasError()) {
-            throw new IllegalStateException("eth_call 失败: " + call.getError().getMessage());
+            throw new IllegalStateException("eth_call failed: " + call.getError().getMessage());
         }
         return FunctionReturnDecoder.decode(call.getValue(), fn.getOutputParameters());
     }
@@ -194,7 +195,7 @@ public class ChainClient {
         EthSendTransaction response = web3j.ethSendRawTransaction(Numeric.toHexString(signed)).send();
 
         if (response.hasError()) {
-            throw new IllegalStateException("链上交易被拒绝: " + response.getError().getMessage());
+            throw new IllegalStateException("Transaction rejected: " + response.getError().getMessage());
         }
         return response.getTransactionHash();
     }

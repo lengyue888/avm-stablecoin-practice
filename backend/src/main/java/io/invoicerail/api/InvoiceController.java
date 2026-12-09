@@ -40,10 +40,10 @@ public class InvoiceController {
     @PostMapping
     public Map<String, Object> create(@RequestBody CreateRequest req) throws Exception {
         if (req.merchantAddress() == null || !req.merchantAddress().startsWith("0x")) {
-            throw new IllegalArgumentException("merchantAddress 必须是 0x 开头的地址");
+            throw new IllegalArgumentException("merchantAddress must be a 0x address");
         }
         if (req.amountDue() <= 0) {
-            throw new IllegalArgumentException("amountDue 必须大于 0");
+            throw new IllegalArgumentException("amountDue must be greater than 0");
         }
 
         UUID id = UUID.randomUUID();
@@ -78,7 +78,7 @@ public class InvoiceController {
         List<Map<String, Object>> rows = jdbc.queryForList(
                 "SELECT * FROM invoice WHERE id = ?", UUID.fromString(id));
         if (rows.isEmpty()) {
-            throw new IllegalArgumentException("发票不存在: " + id);
+            throw new IllegalArgumentException("Invoice not found: " + id);
         }
         return rows.get(0);
     }

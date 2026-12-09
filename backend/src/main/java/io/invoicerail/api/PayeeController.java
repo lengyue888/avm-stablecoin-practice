@@ -44,10 +44,10 @@ public class PayeeController {
     @PostMapping
     public Map<String, Object> register(@RequestBody RegisterRequest req) throws Exception {
         if (req.payout() == null || !req.payout().startsWith("0x")) {
-            throw new IllegalArgumentException("payout 必须是 0x 开头的地址");
+            throw new IllegalArgumentException("payout must be a 0x address");
         }
         if (req.name() == null || req.name().isBlank()) {
-            throw new IllegalArgumentException("name 不能为空");
+            throw new IllegalArgumentException("name must not be empty");
         }
 
         // 链上已登记就不重复写，避免 revert（AlreadyRegistered）
