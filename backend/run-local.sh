@@ -33,6 +33,7 @@ set +a
 export APP_RPC_URL="${RPC:-http://127.0.0.1:8545}"
 export APP_CHAIN_ID="${CHAIN_ID:-31337}"
 export APP_GAS_PRICE_WEI="${GAS_PRICE_WEI:-0}"
+export APP_MERCHANT_ADDRESS="${MERCHANT:-}"
 export APP_TOKEN="${TOKEN:-}"
 export APP_PAYEE_REGISTRY="${REGISTRY:-}"
 export APP_INVOICE_ROUTER="${ROUTER:-}"

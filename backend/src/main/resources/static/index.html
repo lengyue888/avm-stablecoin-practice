@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,7 +13,7 @@
   * { box-sizing: border-box; }
   body {
     margin: 0; background: var(--bg); color: var(--text);
-    font: 14px/1.6 -apple-system, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+    font: 14px/1.6 -apple-system, "Helvetica Neue", Arial, sans-serif;
   }
   header {
     padding: 20px 28px; border-bottom: 1px solid var(--line);
@@ -26,7 +26,7 @@
     background: var(--panel); border: 1px solid var(--line);
     border-radius: 10px; padding: 18px 20px; margin-bottom: 18px;
   }
-  section h2 { font-size: 14px; margin: 0 0 14px; color: var(--dim); font-weight: 600; letter-spacing: .04em; }
+  section h2 { font-size: 13px; margin: 0 0 14px; color: var(--dim); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
   label { display: block; font-size: 12px; color: var(--dim); margin-bottom: 4px; }
   input {
@@ -79,40 +79,40 @@
 <main>
 
   <section>
-    <h2>开票</h2>
+    <h2>Create invoice</h2>
     <div class="row">
       <div>
-        <label>商户收款地址</label>
-        <input id="merchant" value="0x70997970C51812dc3A010C7d01b50e0d17dc79C8" size="46">
+        <label>Merchant address</label>
+        <input id="merchant" value="" size="46" placeholder="0x merchant address">
       </div>
       <div>
-        <label>金额（tUSD8）</label>
-        <input id="amount" value="125" size="10">
+        <label>Amount (tUSD8)</label>
+        <input id="amount" value="1" size="10">
       </div>
       <div>
-        <label>备注</label>
-        <input id="memo" value="服务器采购" size="20">
+        <label>Memo</label>
+        <input id="memo" value="Server purchase" size="20">
       </div>
-      <button onclick="createInvoice()">开票并上链</button>
+      <button onclick="createInvoice()">Open on-chain</button>
     </div>
   </section>
 
   <section>
-    <h2>发票（点击「核验」看 CoP，点击「支付」上链）</h2>
+    <h2>Invoices</h2>
     <table>
       <thead>
-        <tr><th>发票号</th><th>金额</th><th>状态</th><th>链上交易</th><th style="width:220px">操作</th></tr>
+        <tr><th>Invoice</th><th>Amount</th><th>Status</th><th>Tx</th><th style="width:220px">Actions</th></tr>
       </thead>
-      <tbody id="invoices"><tr><td colspan="5" class="muted">加载中…</td></tr></tbody>
+      <tbody id="invoices"><tr><td colspan="5" class="muted">Loading…</td></tr></tbody>
     </table>
     <div id="copResult"></div>
   </section>
 
   <section>
-    <h2>对账</h2>
+    <h2>Reconciliation</h2>
     <div class="row">
-      <button onclick="runRecon()">跑对账</button>
-      <button class="ghost" onclick="dropLedger()">制造一条差异（演示用）</button>
+      <button onclick="runRecon()">Run reconciliation</button>
+      <button class="ghost" onclick="dropLedger()">Break one ledger entry</button>
     </div>
     <div id="reconKpi"></div>
     <pre id="reconOut" style="display:none"></pre>
@@ -124,7 +124,6 @@
 
 <script>
 const API = '/api/v1';
-const MERCHANT_NAME = '深圳前海供应链有限公司';
 
 function toast(msg) {
   const el = document.getElementById('toast');
@@ -147,7 +146,7 @@ async function api(path, options) {
 
 function fmtAmount(v) {
   const n = Number(v) / 1e6;
-  return n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
 }
 
 async function loadInvoices() {
@@ -155,7 +154,7 @@ async function loadInvoices() {
   try {
     const list = await api('/invoices');
     if (!list.length) {
-      tbody.innerHTML = '<tr><td colspan="5" class="muted">还没有发票，先在上面开一张</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5" class="muted">No invoices yet</td></tr>';
       return;
     }
     tbody.innerHTML = list.map(inv => `
@@ -165,12 +164,12 @@ async function loadInvoices() {
         <td><span class="badge ${inv.STATUS}">${inv.STATUS}</span></td>
         <td><code>${(inv.OPEN_TX_HASH || '').slice(0, 12)}…</code></td>
         <td>
-          <button class="small ghost" onclick="verify('${inv.MERCHANT_ADDRESS}')">核验</button>
-          <button class="small" onclick="pay('${inv.ID}')" ${inv.STATUS !== 'OPEN' ? 'disabled' : ''}>支付</button>
+          <button class="small ghost" onclick="verify('${inv.MERCHANT_ADDRESS}')">Verify</button>
+          <button class="small" onclick="pay('${inv.ID}')" ${inv.STATUS !== 'OPEN' ? 'disabled' : ''}>Pay</button>
         </td>
       </tr>`).join('');
   } catch (e) {
-    tbody.innerHTML = `<tr><td colspan="5" class="muted">加载失败：${e.message}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" class="muted">Failed to load: ${e.message}</td></tr>`;
   }
 }
 
@@ -178,25 +177,25 @@ async function createInvoice() {
   const merchantAddress = document.getElementById('merchant').value.trim();
   const amount = Number(document.getElementById('amount').value);
   const memo = document.getElementById('memo').value.trim();
-  if (!merchantAddress.startsWith('0x')) return toast('地址格式不对');
-  if (!(amount > 0)) return toast('金额必须大于 0');
+  if (!merchantAddress.startsWith('0x')) return toast('Invalid address');
+  if (!(amount > 0)) return toast('Amount must be greater than 0');
 
   try {
-    toast('正在上链开票…');
+    toast('Opening invoice on-chain…');
     const res = await api('/invoices', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ merchantAddress, amountDue: Math.round(amount * 1e6), memo })
     });
-    toast('开票成功，tx ' + res.openTxHash.slice(0, 10) + '…');
+    toast('Invoice opened · tx ' + res.openTxHash.slice(0, 10) + '…');
     loadInvoices();
   } catch (e) {
-    toast('开票失败：' + e.message);
+    toast('Failed: ' + e.message);
   }
 }
 
 async function verify(address) {
-  const expectedName = prompt('请输入你看到的收款方名称', '深证前海供应链有限公司');
+  const expectedName = prompt('Enter the payee name you see', '深证前海供应链有限公司');
   if (!expectedName) return;
   const box = document.getElementById('copResult');
   try {
@@ -207,25 +206,25 @@ async function verify(address) {
     });
     box.innerHTML = `
       <table>
-        <tr><th>链上注册名称</th><td>${r.registeredName || '(未登记)'}</td></tr>
-        <tr><th>你输入的名称</th><td>${expectedName}</td></tr>
-        <tr><th>匹配结果</th><td><span class="badge ${r.match}">${r.match}</span>
-            置信度 ${r.confidence}</td></tr>
-        <tr><th>建议</th><td>${r.advice}</td></tr>
+        <tr><th>Registered name</th><td>${r.registeredName || '(not registered)'}</td></tr>
+        <tr><th>Typed name</th><td>${expectedName}</td></tr>
+        <tr><th>Match</th><td><span class="badge ${r.match}">${r.match}</span>
+            confidence ${r.confidence}</td></tr>
+        <tr><th>Advice</th><td>${r.advice}</td></tr>
       </table>`;
   } catch (e) {
-    box.innerHTML = `<p class="muted">核验失败：${e.message}</p>`;
+    box.innerHTML = `<p class="muted">Verification failed: ${e.message}</p>`;
   }
 }
 
 async function pay(id) {
   try {
-    toast('正在上链支付…');
+    toast('Paying on-chain…');
     const r = await api(`/invoices/${id}/pay`, { method: 'POST' });
-    toast('支付成功：手续费 ' + fmtAmount(r.fee) + '，商户到账 ' + fmtAmount(r.merchantAmount));
+    toast('Paid · fee ' + fmtAmount(r.fee) + ' · merchant ' + fmtAmount(r.merchantAmount));
     loadInvoices();
   } catch (e) {
-    toast('支付失败：' + e.message);
+    toast('Payment failed: ' + e.message);
   }
 }
 
@@ -235,28 +234,40 @@ async function runRecon() {
     const r = await api('/recon/run', { method: 'POST' });
     document.getElementById('reconKpi').innerHTML = `
       <div class="kpi">
-        <div>${r.paymentCount}<small>链上支付</small></div>
-        <div>${r.matched}<small>已匹配</small></div>
-        <div style="color:${r.diff ? 'var(--bad)' : 'var(--ok)'}">${r.diff}<small>差异</small></div>
+        <div>${r.paymentCount}<small>On-chain payments</small></div>
+        <div>${r.matched}<small>Matched</small></div>
+        <div style="color:${r.diff ? 'var(--bad)' : 'var(--ok)'}">${r.diff}<small>Differences</small></div>
       </div>`;
     out.style.display = 'block';
     out.textContent = JSON.stringify(r.items, null, 2);
   } catch (e) {
-    toast('对账失败：' + e.message);
+    toast('Reconciliation failed: ' + e.message);
   }
 }
 
 async function dropLedger() {
   try {
     const r = await api('/demo/drop-last-ledger', { method: 'POST' });
-    toast('已删除一笔账本记录，链上支付仍在');
+    toast('Deleted one ledger entry — the on-chain payment still exists');
     document.getElementById('reconOut').textContent = JSON.stringify(r, null, 2);
     document.getElementById('reconOut').style.display = 'block';
   } catch (e) {
-    toast('操作失败：' + e.message);
+    toast('Failed: ' + e.message);
   }
 }
 
+async function loadConfig() {
+  try {
+    const c = await api('/config');
+    if (c.merchantAddress) {
+      document.getElementById('merchant').value = c.merchantAddress;
+    }
+  } catch (e) {
+    /* 配置接口不可用时留空，手动填 */
+  }
+}
+
+loadConfig();
 loadInvoices();
 </script>
 </body>

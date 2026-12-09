@@ -50,6 +50,9 @@ app:
   # 手续费 50 = 0.5%
   fee-bps: ${APP_FEE_BPS:50}
 
+  # 演示用商户地址，前端会自动填进开票表单
+  merchant-address: ${APP_MERCHANT_ADDRESS:}
+
 logging:
   level:
     io.invoicerail: DEBUG
