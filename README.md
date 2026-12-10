@@ -3,7 +3,7 @@
 **CoP-gated B2B stablecoin payments with automated reconciliation.**
 Built for the [Aevum Builder Challenge #1](https://dorahacks.io/hackathon/qday/detail) on QDay Aevum Testnet.
 
-> **TL;DR** — 链上开票 → 收款方核验（Confirmation of Payee）→ 全额支付并实时分账 → 复式记账 → 三方对账抓差异。
+> **TL;DR** — invoice on-chain → Confirmation of Payee → full payment with fee split → double-entry ledger → reconciliation that catches differences.
 
 ---
 
