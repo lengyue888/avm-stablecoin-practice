@@ -13,17 +13,17 @@
 
 | 合约 | 地址 |
 |---|---|
-| `PayeeRegistry` | `PASTE_PAYEE_REGISTRY` |
-| `InvoiceRouter` | `PASTE_INVOICE_ROUTER` |
+| `PayeeRegistry` | `0xa6202A1D69eA1A4B1fB8862DF32D7250057fB468` |
+| `InvoiceRouter` | `0x9Ee469fACF7dED1760c6Ba779E20f493E97EE1aA` |
 | `tUSD8`（官方测试稳定币，ERC-20，6 位小数） | `0x456569838f1d43009A91ebA4263147Afd7233483` |
 
 真实交易示例：
 
 | 动作 | 交易哈希 |
 |---|---|
-| `registerPayee` | `PASTE_REGISTER_TX` |
-| `openInvoice` | `PASTE_OPEN_TX` |
-| `pay`（支付 1 tUSD8，实时分账） | `PASTE_PAY_TX` |
+| `registerPayee` | `0x7e9dee5ed6b2627f02c23e261528dcf5661512a71a18a686da1c823f9e977b4e` |
+| `openInvoice` | `0x23a230ac5fe3621e5d1c057c84826461b6cdaf011f1817a52bb51101f9d31029` |
+| `pay`（支付 1 tUSD8，实时分账） | `0x3ce518b04d8a6460c4861ac2b8e8c731a3d92678760e975090bf1ca8d58baf4b` |
 
 在 <https://explorer-test.qday.info> 可查询任意一笔。
 

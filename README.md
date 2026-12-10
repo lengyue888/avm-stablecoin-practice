@@ -13,17 +13,17 @@ Deployed and verified on **QDay Aevum Testnet** (chainId 44005).
 
 | Contract | Address |
 |---|---|
-| `PayeeRegistry` | `PASTE_PAYEE_REGISTRY` |
-| `InvoiceRouter` | `PASTE_INVOICE_ROUTER` |
+| `PayeeRegistry` | `0xa6202A1D69eA1A4B1fB8862DF32D7250057fB468` |
+| `InvoiceRouter` | `0x9Ee469fACF7dED1760c6Ba779E20f493E97EE1aA` |
 | `tUSD8` (official test stablecoin, ERC-20, 6 decimals) | `0x456569838f1d43009A91ebA4263147Afd7233483` |
 
 Sample on-chain transactions:
 
 | Action | Transaction |
 |---|---|
-| `registerPayee` | `PASTE_REGISTER_TX` |
-| `openInvoice` | `PASTE_OPEN_TX` |
-| `pay` (1 tUSD8, fee split) | `PASTE_PAY_TX` |
+| `registerPayee` | `0x7e9dee5ed6b2627f02c23e261528dcf5661512a71a18a686da1c823f9e977b4e` |
+| `openInvoice` | `0x23a230ac5fe3621e5d1c057c84826461b6cdaf011f1817a52bb51101f9d31029` |
+| `pay` (1 tUSD8, fee split) | `0x3ce518b04d8a6460c4861ac2b8e8c731a3d92678760e975090bf1ca8d58baf4b` |
 
 Verify any of them at <https://explorer-test.qday.info>.
 

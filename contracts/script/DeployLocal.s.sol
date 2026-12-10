@@ -65,7 +65,7 @@ contract DeployLocal is Script {
         console.log("");
         console.log("merchant/payer :", merchant);
         console.log("");
-        console.log("把上面三个地址填进 backend 的 application.yml");
+        console.log("three address backend to application.yml");
         console.log("===================================");
     }
 }
